@@ -143,7 +143,7 @@ Edita `.env` y rellena como mínimo estos valores:
 
 | Variable | Descripción |
 |---|---|
-| `MONGO_URI` | URI de MongoDB. `mongodb://localhost:27017` con Docker, o `27017` con la instalación por defecto. |
+| `MONGO_URI` | URI de MongoDB. `mongodb://localhost:27017` con Docker o en la misma máquina |
 | `DATABASE_NAME` | Nombre de la base de datos. Por defecto, `intranet`. |
 | `SECRET_KEY` | **Obligatoria.** Clave para firmar los JWT, de **32 caracteres como mínimo**. |
 | `JWT_ALGORITHM` | Solo se admite `HS256`. |

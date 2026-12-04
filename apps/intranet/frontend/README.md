@@ -24,7 +24,7 @@ configuración en lugar de sobrescribirlo. No compartas ni subas ese archivo.
 ### 1. Iniciar MongoDB
 
 Inicia la instancia MongoDB configurada en
-`apps\intranet\backend\.env` (la plantilla apunta a `localhost:27018`). Si usas
+`apps\intranet\backend\.env` (la plantilla apunta a `localhost:27017`). Si usas
 Docker, inicia el servicio/contenedor MongoDB que hayas configurado para la
 intranet. No hay todavía un Docker Compose propio para toda la intranet.
 

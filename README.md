@@ -62,7 +62,7 @@ El reparto debe permitir que ambos conozcan la arquitectura completa, aunque cad
                  |                                     |
           MySQL / MariaDB                         MongoDB
                  |                                     |
-       Backoffice con sesión                      Redis
+       Backoffice con sesión                 Sesiones en MongoDB
                  |                                     |
           API /api/v1                         API /api/v1
                  |                                     |
