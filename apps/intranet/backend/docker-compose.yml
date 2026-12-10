@@ -1,4 +1,4 @@
-# MongoDB para desarrollo local (opcional: alternativa a instalar MongoDB en el sistema).
+# MongoDB para desarrollo local.
 # Expone MongoDB en el puerto 27017 del equipo, que es el que usa .env.example.
 
 name: backend-intranet

@@ -34,7 +34,8 @@ Esta es la base de la **Fase 1: Cimientos** de la memoria técnica. Incluye:
 │   ├── schemas/           # Modelos Pydantic de entrada y salida de la API
 │   └── services/          # Lógica de negocio
 ├── tests/                 # Pruebas con pytest y smoke test contra MongoDB real
-├── docker-compose.yml     # MongoDB en Docker (opcional)
+├── docker-compose.yml     # MongoDB en Docker
+├── pytest.ini             # Configuración de pytest
 ├── requirements.txt
 ├── .env.example           # Plantilla de configuración (copiar a .env)
 └── LICENSE
@@ -50,16 +51,16 @@ Los comandos están escritos para **PowerShell en Windows**. En Linux o macOS se
 
 - **Python 3.10 o superior**. Compruébalo con `py --version` (Windows) o `python3 --version`.
 - **Git**, para clonar el repositorio.
-- **MongoDB** con una de estas dos opciones (ver el paso 4):
-  - **Opción A:** Docker Desktop. Es la opción recomendada.
-  - **Opción B:** MongoDB Community Server instalado en el sistema.
+- **Docker Desktop**, para ejecutar MongoDB (ver el paso 4). En Linux basta con Docker Engine y el plugin Compose.
 
 ### 1. Clonar el repositorio
 
 ```powershell
-git clone <URL-del-repositorio> intranet-backend
-Set-Location intranet-backend
+git clone https://github.com/xander290290/Proyecto_IntermodularDAW2.git
+Set-Location Proyecto_IntermodularDAW2/apps/intranet/backend
 ```
+
+En Linux o macOS, usa `cd` en lugar de `Set-Location`. El resto de comandos se ejecutan **desde esta carpeta** (`apps/intranet/backend`).
 
 ### 2. Crear y activar el entorno virtual
 
@@ -94,17 +95,15 @@ pip install -r requirements.txt
 
 La API espera MongoDB en la URI que indique `MONGO_URI` en el `.env`. La plantilla usa **`mongodb://localhost:27017`**.
 
-No hace falta crear a mano ni la base de datos ni las colecciones: **la API las crea al arrancar** (ver el apartado *Qué hace la API con la base de datos*). Solo necesitas un servidor MongoDB en marcha.
+No hace falta crear a mano ni la base de datos ni las colecciones: **la API las crea al arrancar** (ver el apartado *Qué hace la API con la base de datos*). Solo necesitas tener en marcha el contenedor de MongoDB.
 
-#### Opción A: MongoDB con Docker (recomendada)
-
-Con Docker Desktop abierto, desde la raíz del proyecto:
+Con Docker Desktop abierto, desde la carpeta `apps/intranet/backend`:
 
 ```powershell
 docker compose up -d
 ```
 
-Esto descarga la imagen `mongo:7.0`, crea el contenedor `intranet-mongodb` y expone MongoDB en el puerto **27017** de tu equipo. Los datos se guardan en el volumen `mongodb_data`, así que no se pierden al parar el contenedor.
+Esto descarga la imagen `mongo:7.0`, crea el contenedor `mongodb` y expone MongoDB en el puerto **27017** de tu equipo. Los datos se guardan en el volumen `mongodb_data`, así que no se pierden al parar el contenedor.
 
 Comandos útiles:
 
@@ -114,18 +113,6 @@ docker compose logs mongodb    # ver los logs de MongoDB
 docker compose stop            # parar MongoDB (conserva los datos)
 docker compose down -v         # borrar contenedor y datos (empezar de cero)
 ```
-
-#### Opción B: MongoDB instalado en el sistema
-
-1. Descarga e instala **MongoDB Community Server** desde <https://www.mongodb.com/try/download/community>. En Windows, deja marcada la opción *Install MongoDB as a Service*.
-2. MongoDB escucha por defecto en el puerto **27017**. Hay dos formas de hacerlo coincidir con el `.env`:
-   - Cambiar `MONGO_URI=mongodb://localhost:27017` en tu `.env` (más sencillo), **o**
-   - Cambiar el puerto del servicio a 27017 en `mongod.cfg` (`net.port: 27017`) y reiniciar el servicio.
-3. Comprueba que el servicio está en marcha:
-
-   ```powershell
-   Get-Service MongoDB
-   ```
 
 **Opcional:** con [MongoDB Compass](https://www.mongodb.com/products/compass) o `mongosh` puedes conectarte a la misma URI e inspeccionar las colecciones.
 
@@ -143,13 +130,13 @@ Edita `.env` y rellena como mínimo estos valores:
 
 | Variable | Descripción |
 |---|---|
-| `MONGO_URI` | URI de MongoDB. `mongodb://localhost:27017` con Docker o en la misma máquina |
+| `MONGO_URI` | URI de MongoDB. Con el contenedor de Docker, `mongodb://localhost:27017`. |
 | `DATABASE_NAME` | Nombre de la base de datos. Por defecto, `intranet`. |
 | `SECRET_KEY` | **Obligatoria.** Clave para firmar los JWT, de **32 caracteres como mínimo**. |
 | `JWT_ALGORITHM` | Solo se admite `HS256`. |
 | `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Duración del access token. Por defecto, 30 minutos. |
 | `JWT_REFRESH_TOKEN_EXPIRE_DAYS` | Duración del refresh token. Por defecto, 7 días. |
-| `INITIAL_ADMIN_EMAIL` | Email del primer administrador. |
+| `INITIAL_ADMIN_EMAIL` | Email del primer administrador. Debe ser válido: no se admiten dominios reservados como `.local` o `.test`. |
 | `INITIAL_ADMIN_NAME` | Nombre del primer administrador. |
 | `INITIAL_ADMIN_PASSWORD` | Contraseña del primer administrador, de **12 caracteres como mínimo**. |
 
@@ -254,10 +241,11 @@ python tests/smoke_mongodb.py
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
-| `ServerSelectionTimeoutError` al arrancar | MongoDB no está en marcha o el puerto no coincide | Comprueba `docker compose ps` o `Get-Service MongoDB`, y revisa el puerto de `MONGO_URI`. |
+| `ServerSelectionTimeoutError` al arrancar | MongoDB no está en marcha o el puerto no coincide | Comprueba que Docker está abierto y el contenedor en marcha con `docker compose ps`, y revisa el puerto de `MONGO_URI`. |
 | `SECRET_KEY debe tener al menos 32 caracteres` | `SECRET_KEY` vacía o demasiado corta | Genera una con el comando del paso 5. |
 | `Para crear el administrador inicial configura...` | Solo has rellenado algunas variables `INITIAL_ADMIN_*` | Rellena las tres o déjalas todas vacías. |
 | `INITIAL_ADMIN_PASSWORD debe tener al menos 12 caracteres` | Contraseña demasiado corta | Usa 12 caracteres o más. |
+| `INITIAL_ADMIN_EMAIL no es un email valido` | Email mal escrito o con un dominio reservado (`.local`, `.test`...) | Usa un email con un dominio normal, por ejemplo `admin@tu-centro.es`. |
 | Aviso `No hay usuarios...` en la consola | Base vacía y sin variables `INITIAL_ADMIN_*` | Rellénalas y reinicia la API. |
 | `uvicorn` no se reconoce | El entorno virtual no está activado | Ejecuta `.\.venv\Scripts\Activate.ps1`. |
 | Login devuelve 401 con el admin inicial | El admin no se creó porque ya había usuarios | Usa ese usuario, o empieza de cero con `docker compose down -v`. |
