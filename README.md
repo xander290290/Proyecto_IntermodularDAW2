@@ -24,27 +24,12 @@ La intranet es una aplicación transaccional y protegida, mientras que la web p�
 
 ## 2. Participantes
 
-> **Pendiente de completar con los nombres reales de la pareja/equipo.**
+| Participante | Responsabilidad |
+|---|---|
+| Alexander Steven | Desarrollo (pendiente de detallar el reparto de módulos) |
+| Antonio Belzunce | Desarrollo (pendiente de detallar el reparto de módulos) |
 
-| Participante | Rol / responsabilidad | Módulo |
-|---|---|---|
-| `Nombre Apellido` | Desarrollo / análisis | Pendiente |
-| `Nombre Apellido` | Desarrollo / análisis | Pendiente |
-
-### Reparto recomendado
-
-Antes de programar, cada participante debería tener asignados:
-
-- módulos funcionales concretos;
-- tareas de backend;
-- tareas de frontend;
-- modelo de datos;
-- endpoints;
-- pruebas;
-- documentación;
-- integración.
-
-El reparto debe permitir que ambos conozcan la arquitectura completa, aunque cada persona sea responsable de determinadas partes.
+> Ajustad esta tabla con el reparto real: módulos funcionales, backend, frontend, modelo de datos, endpoints, pruebas, documentación e integración.
 
 ---
 
@@ -56,16 +41,117 @@ El reparto debe permitir que ambos conozcan la arquitectura completa, aunque cad
                  +------------------+------------------+
                  |                                     |
           WEB PÚBLICA                              INTRANET
-        informativa                              transaccional
+          informativa                           transaccional
                  |                                     |
-        PHP sin framework                         FastAPI
+        PHP sin framework                     FastAPI (Python)
                  |                                     |
           MySQL / MariaDB                         MongoDB
                  |                                     |
-       Backoffice con sesión                 Sesiones en MongoDB
+       API /api/public/v1                   API /api/intranet/v1
+        (solo lectura)                 (JWT + sesiones en MongoDB)
                  |                                     |
-          API /api/v1                         API /api/v1
+       Frontend Astro (Node)            PWA React + TypeScript + Vite
                  |                                     |
-        Frontend web                              PWA
-                                                     |
-                                      React o Vue + TypeScript
+                 +---- enlace "Acceso intranet" ------>+
+```
+
+Los dos sistemas son independientes: cada uno tiene su propia base de datos, su propia API y su propio despliegue. No comparten sesión ni autenticación.
+
+### Estructura del repositorio
+
+```text
+.
+├── apps/
+│   ├── web-publica/
+│   │   ├── backend/     API PHP + MySQL (Docker Compose)
+│   │   └── frontend/    Sitio Astro
+│   └── intranet/
+│       ├── backend/     API FastAPI + MongoDB, tests con pytest
+│       └── frontend/    PWA React + TypeScript
+└── docs/
+    ├── Endpoints/               Propuesta de endpoints
+    └── Instrucciones_Proyecto/  Memoria técnica
+```
+
+### Tecnologías
+
+| Parte | Backend | Base de datos | Frontend |
+|---|---|---|---|
+| Web pública | PHP 8 sin framework | MySQL | Astro (Node) |
+| Intranet | FastAPI, PyJWT, pwdlib (Argon2) | MongoDB 7 | React 19, TypeScript, Vite, PWA |
+
+---
+
+## 4. Instalación y puesta en marcha
+
+### Requisitos
+
+- Git
+- Docker Desktop (con Docker Compose)
+- Node.js LTS y npm
+- Python 3.12 o superior
+
+```bash
+git clone https://github.com/xander290290/Proyecto_IntermodularDAW2.git
+cd Proyecto_IntermodularDAW2
+```
+
+> Los ficheros `.env` **no se suben al repositorio**. Cada carpeta tiene un `.env.example`: cópialo a `.env` y rellena los valores. Usa contraseñas y claves propias y largas.
+
+### 4.1 Web pública
+
+```bash
+cd apps/web-publica/backend
+cp .env.example .env          # Windows: Copy-Item .env.example .env
+# Rellena DB_PASSWORD y DB_ROOT_PASSWORD en .env
+cp ../frontend/.env.example ../frontend/.env
+docker compose up --build -d
+```
+
+- API: <http://127.0.0.1:8080/api/public/v1/health>
+- Sitio: <http://127.0.0.1:4321/>
+
+Detalles en [apps/web-publica/backend/README.md](apps/web-publica/backend/README.md) y [apps/web-publica/frontend/README.md](apps/web-publica/frontend/README.md).
+
+### 4.2 Intranet
+
+Backend:
+
+```bash
+cd apps/intranet/backend
+docker compose up -d          # MongoDB en el puerto 27017
+python -m venv .venv
+source .venv/bin/activate     # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env          # Rellena SECRET_KEY e INITIAL_ADMIN_*
+uvicorn app.main:app --reload
+```
+
+- API: <http://127.0.0.1:8000> (Swagger en `/docs`)
+- Tests: `pytest`
+
+Frontend (en otra terminal):
+
+```bash
+cd apps/intranet/frontend
+npm ci
+cp .env.example .env
+npm run dev
+```
+
+- PWA: <http://localhost:5173>
+
+Detalles en [apps/intranet/backend/README.md](apps/intranet/backend/README.md) y [apps/intranet/frontend/README.md](apps/intranet/frontend/README.md).
+
+---
+
+## 5. Estado del proyecto
+
+- **Web pública:** API de solo lectura (`pages`, `news`, `programs`, `health`) y páginas Astro. Pendiente: backoffice con sesión.
+- **Intranet:** autenticación JWT con sesiones en MongoDB, usuarios, roles, auditoría y tests; frontend con login y gestión de usuarios y roles. Pendiente: módulos de la fase 2.
+
+---
+
+## 6. Licencia
+
+Distribuido bajo licencia **MIT**. Ver [LICENSE](LICENSE).
