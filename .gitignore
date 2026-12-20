@@ -1,0 +1,27 @@
+# Configuración local: puede contener contraseñas. Solo se versiona .env.example
+.env
+.env.*
+!.env.example
+
+# Dependencias y artefactos generados
+node_modules/
+dist/
+dist-ssr/
+.astro/
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor y sistema
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
