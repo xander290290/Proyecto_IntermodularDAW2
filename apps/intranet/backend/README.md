@@ -2,19 +2,11 @@
 
 Backend de la **intranet de gestión docente** del IES Ramón Arcas Meca, dentro del Proyecto Intermodular del CFGS de Desarrollo de Aplicaciones Web (curso 2026/2027).
 
-Esta es la base de la **Fase 1: Cimientos** de la memoria técnica. Incluye:
-
-- Autenticación con **JWT** (access token y refresh token con rotación) y sesiones revocables.
-- **Roles y permisos** comprobados con dependencias de FastAPI (`Depends()`).
-- **Registro de auditoría** de las acciones relevantes (login, logout y alta de usuarios).
-- Alta manual de usuarios por un administrador.
-- Inicialización automática de la base de datos MongoDB: índices, roles por defecto y administrador inicial.
-
 ## Tecnologías
 
 | Capa | Tecnología |
 |---|---|
-| Lenguaje | Python 3.10 o superior |
+| Lenguaje | Python 3.12 o superior |
 | Framework | FastAPI y Uvicorn |
 | Base de datos | MongoDB (driver `pymongo`) |
 | Seguridad | PyJWT (HS256) y `pwdlib` con Argon2 para las contraseñas |
@@ -23,21 +15,41 @@ Esta es la base de la **Fase 1: Cimientos** de la memoria técnica. Incluye:
 
 ## Estructura
 
+El código sigue una arquitectura por capas: los **endpoints** (`api/`) reciben la petición y validan la entrada con los **schemas**, delegan en los **servicios** (`services/`), que contienen la lógica de negocio y acceden a MongoDB. La seguridad y la configuración se aplican de forma transversal desde `core/` mediante dependencias de FastAPI (`Depends()`).
+
 ```
 .
 ├── app/
-│   ├── main.py            # Crea la app FastAPI, conecta a MongoDB y registra las rutas
-│   ├── api/               # Endpoints: auth, users, roles
-│   ├── core/              # Configuración (.env) y seguridad (JWT, hash, permisos)
-│   ├── db/                # Acceso a MongoDB e inicialización de la base de datos
-│   ├── models/            # Forma de los documentos de MongoDB
-│   ├── schemas/           # Modelos Pydantic de entrada y salida de la API
-│   └── services/          # Lógica de negocio
-├── tests/                 # Pruebas con pytest y smoke test contra MongoDB real
-├── docker-compose.yml     # MongoDB en Docker
-├── pytest.ini             # Configuración de pytest
-├── requirements.txt
-├── .env.example           # Plantilla de configuración (copiar a .env)
+│   ├── main.py                 # Crea la app FastAPI, conecta a MongoDB al arrancar y registra las rutas
+│   ├── api/                    # Capa HTTP: un router por recurso
+│   │   ├── auth.py             #   /auth: login, refresh y logout
+│   │   ├── users.py            #   /users: perfil propio, listado y alta de usuarios
+│   │   └── roles.py            #   /roles: roles y permisos de cada rol
+│   ├── core/                   # Piezas transversales
+│   │   ├── config.py           #   Lectura y validación de las variables del .env
+│   │   ├── security.py         #   JWT, hash de contraseñas y dependencias de autenticación y permisos
+│   │   └── roles.py            #   Catálogo de permisos y roles por defecto (memoria, 5.9.1)
+│   ├── db/
+│   │   ├── mongodb.py          #   Dependencia que entrega la base de datos a cada endpoint
+│   │   └── init_db.py          #   Índices, sincronización de roles y administrador inicial
+│   ├── models/                 # Forma de los documentos guardados en MongoDB (TypedDict)
+│   │   ├── user.py, role.py, permission.py, audit_log.py
+│   ├── schemas/                # Modelos Pydantic de entrada y salida de la API
+│   │   ├── auth.py, user.py, role.py
+│   └── services/               # Lógica de negocio y acceso a MongoDB
+│       ├── auth_service.py     #   Autenticación, creación, rotación y revocación de sesiones
+│       ├── user_service.py     #   Alta, consulta y listado de usuarios
+│       ├── role_service.py     #   Consulta de roles y permisos
+│       └── audit_service.py    #   Registro de eventos de auditoría
+├── tests/                      # Pruebas con pytest (mongomock) y smoke test contra MongoDB real
+│   ├── conftest.py             #   Fixtures: cliente de pruebas, usuarios de prueba y login
+│   ├── test_auth.py, test_users.py, test_roles.py, test_role_catalog.py,
+│   ├── test_audit.py, test_init_db.py
+│   └── smoke_mongodb.py        #   Flujo completo contra MongoDB local (se ejecuta a mano)
+├── docker-compose.yml          # MongoDB 7 en Docker para desarrollo
+├── pytest.ini                  # Configuración de pytest
+├── requirements.txt            # Dependencias de Python
+├── .env.example                # Plantilla de configuración (copiar a .env)
 └── LICENSE
 ```
 
@@ -45,13 +57,13 @@ Esta es la base de la **Fase 1: Cimientos** de la memoria técnica. Incluye:
 
 ## Puesta en marcha en local
 
-Los comandos están escritos para **PowerShell en Windows**. En Linux o macOS se indica la alternativa cuando cambia.
+El backend se desarrolla y ejecuta en **Windows**. Todos los comandos están escritos para **PowerShell**.
 
 ### Requisitos previos
 
-- **Python 3.10 o superior**. Compruébalo con `py --version` (Windows) o `python3 --version`.
+- **Python 3.12 o superior**. Compruébalo con `py --version`.
 - **Git**, para clonar el repositorio.
-- **Docker Desktop**, para ejecutar MongoDB (ver el paso 4). En Linux basta con Docker Engine y el plugin Compose.
+- **Docker Desktop**, para ejecutar MongoDB (ver el paso 4).
 
 ### 1. Clonar el repositorio
 
@@ -60,20 +72,13 @@ git clone https://github.com/xander290290/Proyecto_IntermodularDAW2.git
 Set-Location Proyecto_IntermodularDAW2/apps/intranet/backend
 ```
 
-En Linux o macOS, usa `cd` en lugar de `Set-Location`. El resto de comandos se ejecutan **desde esta carpeta** (`apps/intranet/backend`).
+El resto de comandos se ejecutan **desde esta carpeta** (`apps/intranet/backend`).
 
 ### 2. Crear y activar el entorno virtual
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-```
-
-En Linux o macOS:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
 ```
 
 Si PowerShell bloquea la activación por la política de ejecución, ejecuta antes esto solo en la sesión actual:
@@ -124,12 +129,12 @@ Copia la plantilla:
 Copy-Item .env.example .env
 ```
 
-En Linux o macOS: `cp .env.example .env`.
-
 Edita `.env` y rellena como mínimo estos valores:
 
 | Variable | Descripción |
 |---|---|
+| `APP_NAME` | Nombre de la aplicación. Se usa como título de la API en Swagger (`<APP_NAME> API`). Por defecto, `Intranet Docente`. |
+| `APP_ENV` | Entorno de ejecución. Por defecto, `development`. Con el valor `test` la API arranca **sin conectarse a MongoDB ni validar la configuración**; lo usan las pruebas con `mongomock`. No lo pongas a `test` para usar la API de verdad. |
 | `MONGO_URI` | URI de MongoDB. Con el contenedor de Docker, `mongodb://localhost:27017`. |
 | `DATABASE_NAME` | Nombre de la base de datos. Por defecto, `intranet`. |
 | `SECRET_KEY` | **Obligatoria.** Clave para firmar los JWT, de **32 caracteres como mínimo**. |
@@ -180,14 +185,17 @@ Si MongoDB no está accesible o la `SECRET_KEY` no es válida, la API **no arran
 
 ## Qué hace la API con la base de datos
 
-Cada vez que arranca, `app/db/init_db.py` deja MongoDB preparada. Puede ejecutarse varias veces sin duplicar nada:
+Cada vez que arranca, `app/db/init_db.py` deja MongoDB preparada. Es seguro arrancar la API tantas veces como se quiera: los índices y el administrador inicial solo se crean si no existen, y nunca se duplican datos.
+
+> **Atención:** los roles por defecto y el catálogo de permisos se definen en el código y **se sobrescriben en cada arranque**. Cualquier cambio hecho a mano en esas colecciones desde MongoDB se pierde al reiniciar; para modificarlos hay que editar [app/core/roles.py](app/core/roles.py). Los usuarios, sesiones y registros de auditoría no se tocan.
 
 **Colecciones**
 
 | Colección | Contenido |
 |---|---|
-| `users` | Usuarios: nombre, email, hash de la contraseña, roles y si están activos. |
-| `roles` | Roles con su lista de permisos. |
+| `users` | Usuarios: nombre, apellidos, email, hash de la contraseña, roles, si están activos y fechas de alta y modificación. |
+| `roles` | Roles con su descripción y su lista de permisos. Se sincroniza desde el código al arrancar. |
+| `permissions` | Catálogo de permisos disponibles, con su nombre y descripción. Se sincroniza desde el código al arrancar. |
 | `sessions` | Sesiones de login (refresh tokens activos o revocados). |
 | `audit_logs` | Registro de auditoría: acción, resultado, actor, objetivo y fecha. |
 
@@ -196,15 +204,46 @@ Cada vez que arranca, `app/db/init_db.py` deja MongoDB preparada. Puede ejecutar
 - `users.email`: **único**, para que no haya dos usuarios con el mismo email.
 - `sessions.expires_at`: índice **TTL**, con el que MongoDB borra solo las sesiones caducadas.
 - `audit_logs.occurred_at`: para consultar la auditoría por fecha.
+- `roles.name` y `permissions.name`: **únicos**.
 
-**Roles por defecto**
+**Roles por defecto** (memoria técnica, apartado 5.9.1)
 
-| Rol | Permisos |
+Los roles y el catálogo de permisos se definen en [app/core/roles.py](app/core/roles.py) y se sincronizan con MongoDB (colecciones `roles` y `permissions`) cada vez que arranca la API. Hay tres tipos de perfil:
+
+- **Administrador** (`admin`): acceso total.
+- **Estándar** (`profesor`): lo tiene todo el profesorado.
+- **Por competencias**: incluyen **todos los permisos estándar** más los propios de su competencia, porque quien los tiene sigue siendo docente. Así basta con asignar un único rol a cada usuario.
+
+| Rol | Tipo | Permisos |
+|---|---|---|
+| `admin` | Administrador | `*` (acceso total) |
+| `profesor` | Estándar | Permisos estándar (ver tabla siguiente) |
+| `equipo_directivo` | Competencias | Estándar + `users.read`, `roles.read`, `audit.read`, `announcements.write`, `absences.manage`, `service_commissions.manage`, `fem.manage`, `dashboard.read`, `settings.write` |
+| `jefatura_estudios` | Competencias | Estándar + `users.read`, `announcements.write`, `coexistence.write`, `schedules.write`, `duties.manage`, `absences.manage` |
+| `secretaria` | Competencias | Estándar + `users.read`, `tickets.manage.purchases`, `documents.write`, `reservations.manage` |
+| `responsable_rmi` | Competencias | Estándar + `tickets.manage.rmi` |
+| `admin_rrss` | Competencias | Estándar + `tickets.manage.rrss` |
+
+**Permisos estándar** (rol `profesor` y base de todos los perfiles por competencias)
+
+| Permiso | Qué permite |
 |---|---|
-| `admin` | `*` (acceso total) |
-| `profesor` | `announcements.read` |
-| `director` | `users.read`, `roles.read`, `announcements.read` |
-| `staff` | `users.read`, `roles.read` |
+| `announcements.read` | Ver el tablón de anuncios. |
+| `lateness.write` | Registrar retrasos del alumnado. |
+| `lateness.read` | Consultar el histórico de retrasos de un alumno. |
+| `placements.write` | Definir diseños de aula y emplazamientos. |
+| `schedules.read` | Consultar horarios y comparar huecos libres. |
+| `duties.read` | Consultar guardias asignadas. |
+| `absences.write` | Registrar, justificar y firmar ausencias propias. |
+| `service_commissions.write` | Solicitar comisiones de servicio propias. |
+| `documents.read` | Consultar documentos de sus departamentos y proyectos. |
+| `reservations.write` | Reservar espacios y recursos. |
+| `tickets.create` | Crear solicitudes (RMI, compras, RRSS). |
+| `fem.read` | Consultar la FEM de los ciclos que tutoriza. |
+
+La descripción de todos los permisos está en el catálogo `PERMISSIONS` de [app/core/roles.py](app/core/roles.py). Muchos corresponden a módulos de fases posteriores: se declaran ya para que el reparto de responsabilidades quede definido desde la Fase 1.
+
+Los roles antiguos `director` y `staff` se eliminan al arrancar si ningún usuario los tiene asignados. Si alguno los tiene, se muestra un aviso en el log para reasignarlos.
 
 **Administrador inicial:** se crea con los datos `INITIAL_ADMIN_*` si no hay ningún usuario.
 

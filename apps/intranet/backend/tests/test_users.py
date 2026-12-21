@@ -1,3 +1,10 @@
+"""Tests de los endpoints de usuarios.
+
+Comprueban que un administrador puede dar de alta usuarios y que un profesor,
+sin el permiso ``users.read``, no puede listar los usuarios (403).
+"""
+
+
 def test_admin_can_register_user(client, login):
     tokens = login()
     response = client.post(

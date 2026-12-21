@@ -45,8 +45,6 @@ Los módulos de las fases 2 a 4 (tablón, FEM, guardias...) aparecen en la inter
 └── .env.example                 # Plantilla de configuración (copiar a .env)
 ```
 
-Los ficheros `contenido.txt` describen la finalidad de cada carpeta.
-
 ---
 
 ## Puesta en marcha en local

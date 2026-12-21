@@ -1,3 +1,10 @@
+"""Tests de la inicialización de la base de datos.
+
+Verifican la creación del administrador inicial a partir de las variables
+``INITIAL_ADMIN_*``: se rechazan emails no válidos o de dominios reservados
+(sin crear ningún usuario) y el email se normaliza a minúsculas y sin espacios.
+"""
+
 import mongomock
 import pytest
 

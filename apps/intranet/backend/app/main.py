@@ -35,7 +35,7 @@ async def lifespan(application: FastAPI):
 
 
 app = FastAPI(
-    title="Intranet Docente API",
+    title=f"{get_settings().app_name} API",
     version="1.0.0",
     lifespan=lifespan,
 )

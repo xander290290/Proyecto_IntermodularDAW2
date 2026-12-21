@@ -1,3 +1,14 @@
+"""Smoke test de extremo a extremo contra un MongoDB local real.
+
+No lo ejecuta pytest: se lanza a mano con ``python tests/smoke_mongodb.py``.
+Crea una base de datos temporal, arranca la API con uvicorn en un puerto libre
+y recorre el flujo principal: documentación OpenAPI, login y perfil del
+administrador, roles inicializados, alta de un profesor sin exponer el hash de
+la contraseña, denegación de permisos, rotación del refresh token (rechazando
+su reutilización) y revocación de la sesión al cerrar sesión. Al terminar
+detiene la API y borra la base temporal. Solo admite MongoDB en localhost.
+"""
+
 import os
 import secrets
 import socket

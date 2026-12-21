@@ -1,3 +1,12 @@
+"""Fixtures compartidas por todos los tests del backend.
+
+- ``client``: arranca la API en modo test con una base MongoDB simulada en
+    memoria (mongomock), inicializa roles y permisos y crea dos usuarios de
+    prueba: un administrador (admin@centro.es) y un profesor (profe@centro.es).
+- ``login``: inicia sesión con unas credenciales (por defecto, las del
+    administrador) y devuelve los tokens de acceso y de renovación.
+"""
+
 import mongomock
 import pytest
 from datetime import datetime, timezone

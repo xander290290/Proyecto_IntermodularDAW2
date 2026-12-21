@@ -14,7 +14,6 @@ construida con React, TypeScript y Vite. Incluye:
 - Un manifiesto PWA y un Service Worker generado por `vite-plugin-pwa`.
 - Iconos PWA en `public\pwa-192x192.png` y `public\pwa-512x512.png`.
 - La plantilla de configuración local `.env.example`.
-- Archivos `contenido.txt` en las carpetas para explicar su finalidad.
 
 Los módulos que aún no tienen endpoints se identifican expresamente como
 pendientes y no simulan operaciones.
@@ -26,7 +25,7 @@ Vite no podía crear directamente la plantilla en esa carpeta no vacía. Se usó
 un directorio temporal dentro del frontend para generar la plantilla oficial
 React + TypeScript; después se copiaron sus archivos a la carpeta definitiva,
 conservando los `contenido.txt` existentes, y se retiró el directorio
-temporal.
+temporal. Más adelante, los `contenido.txt` se eliminaron del repositorio.
 
 Los comandos principales utilizados fueron:
 

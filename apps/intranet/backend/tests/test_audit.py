@@ -1,3 +1,10 @@
+"""Tests del registro de auditoría (memoria técnica, apartado 5.9.1).
+
+Comprueban que los logins correctos y fallidos, el cierre de sesión y el alta
+de usuarios quedan registrados en ``audit_logs`` con su acción y resultado, y
+que nunca se guardan credenciales en el registro.
+"""
+
 from app.db.mongodb import get_database
 from app.main import app
 

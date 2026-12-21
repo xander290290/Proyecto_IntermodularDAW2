@@ -6,31 +6,39 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 from pymongo.database import Database
 
 from app.core.config import Settings
+from app.core.roles import DEFAULT_ROLES, LEGACY_ROLES, PERMISSIONS
 from app.core.security import hash_password
 
-DEFAULT_ROLES = (
-    {
-        "name": "admin",
-        "description": "Acceso total a la intranet.",
-        "permissions": ["*"],
-    },
-    {
-        "name": "profesor",
-        "description": "Acceso estandar del profesorado.",
-        "permissions": ["announcements.read"],
-    },
-    {
-        "name": "director",
-        "description": "Acceso de direccion y supervision.",
-        "permissions": ["users.read", "roles.read", "announcements.read"],
-    },
-    {
-        "name": "staff",
-        "description": "Acceso de gestion general.",
-        "permissions": ["users.read", "roles.read"],
-    },
-)
 logger = logging.getLogger(__name__)
+
+
+def sync_roles_and_permissions(database: Database) -> None:
+    # Los roles del sistema se definen en código: se sobrescriben al arrancar
+    # para que un cambio de permisos llegue también a bases de datos existentes.
+    for name, description in PERMISSIONS.items():
+        database.permissions.update_one(
+            {"name": name},
+            {"$set": {"name": name, "description": description}},
+            upsert=True,
+        )
+    database.permissions.delete_many({"name": {"$nin": list(PERMISSIONS)}})
+
+    for role in DEFAULT_ROLES:
+        database.roles.update_one(
+            {"name": role["name"]},
+            {"$set": {**role, "system": True}},
+            upsert=True,
+        )
+
+    for legacy_role in LEGACY_ROLES:
+        if database.users.count_documents({"roles": legacy_role}, limit=1):
+            logger.warning(
+                "El rol obsoleto '%s' sigue asignado a algun usuario. "
+                "Reasignalo a un rol del catalogo para poder eliminarlo.",
+                legacy_role,
+            )
+        else:
+            database.roles.delete_one({"name": legacy_role})
 
 
 def normalize_admin_email(email: str) -> str:
@@ -48,13 +56,10 @@ def initialize_database(database: Database, settings: Settings) -> None:
     database.users.create_index("email", unique=True)
     database.sessions.create_index("expires_at", expireAfterSeconds=0)
     database.audit_logs.create_index("occurred_at")
+    database.roles.create_index("name", unique=True)
+    database.permissions.create_index("name", unique=True)
 
-    for role in DEFAULT_ROLES:
-        database.roles.update_one(
-            {"name": role["name"]},
-            {"$setOnInsert": role},
-            upsert=True,
-        )
+    sync_roles_and_permissions(database)
 
     credentials = (
         settings.initial_admin_email,

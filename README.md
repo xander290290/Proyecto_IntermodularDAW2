@@ -22,14 +22,13 @@ La intranet es una aplicación transaccional y protegida, mientras que la web p�
 
 ---
 
-## 2. Participantes
+## 2. Autor
 
-| Participante | Responsabilidad |
+| Autor | Responsabilidad |
 |---|---|
-| Alexander Steven | Desarrollo (pendiente de detallar el reparto de módulos) |
-| Antonio Belzunce | Desarrollo (pendiente de detallar el reparto de módulos) |
+| Alexander Steven Ayala Chavez | Análisis, diseño, desarrollo (backend y frontend), modelo de datos, pruebas, documentación y despliegue |
 
-> Ajustad esta tabla con el reparto real: módulos funcionales, backend, frontend, modelo de datos, endpoints, pruebas, documentación e integración.
+> Proyecto desarrollado de forma individual.
 
 ---
 
@@ -70,7 +69,8 @@ Los dos sistemas son independientes: cada uno tiene su propia base de datos, su 
 │       └── frontend/    PWA React + TypeScript
 └── docs/
     ├── Endpoints/               Propuesta de endpoints
-    └── Instrucciones_Proyecto/  Memoria técnica
+    ├── Instrucciones_Proyecto/  Memoria técnica
+    └── intranet/                Modelo de datos y temporalización de la intranet
 ```
 
 ### Tecnologías
@@ -84,27 +84,28 @@ Los dos sistemas son independientes: cada uno tiene su propia base de datos, su 
 
 ## 4. Instalación y puesta en marcha
 
+Los dos proyectos se desarrollan y ejecutan en **Windows**. Todos los comandos están escritos para **PowerShell** y parten de la carpeta raíz del repositorio.
+
 ### Requisitos
 
 - Git
 - Docker Desktop (con Docker Compose)
 - Node.js LTS y npm
-- Python 3.12 o superior
+- Python 3.12 o superior (compruébalo con `py --version`)
 
-```bash
+```powershell
 git clone https://github.com/xander290290/Proyecto_IntermodularDAW2.git
-cd Proyecto_IntermodularDAW2
+Set-Location Proyecto_IntermodularDAW2
 ```
 
 > Los ficheros `.env` **no se suben al repositorio**. Cada carpeta tiene un `.env.example`: cópialo a `.env` y rellena los valores. Usa contraseñas y claves propias y largas.
 
 ### 4.1 Web pública
 
-```bash
-cd apps/web-publica/backend
-cp .env.example .env          # Windows: Copy-Item .env.example .env
-# Rellena DB_PASSWORD y DB_ROOT_PASSWORD en .env
-cp ../frontend/.env.example ../frontend/.env
+```powershell
+Set-Location apps\web-publica\backend
+Copy-Item .env.example .env                       # Rellena DB_PASSWORD y DB_ROOT_PASSWORD
+Copy-Item ..\frontend\.env.example ..\frontend\.env
 docker compose up --build -d
 ```
 
@@ -117,25 +118,26 @@ Detalles en [apps/web-publica/backend/README.md](apps/web-publica/backend/README
 
 Backend:
 
-```bash
-cd apps/intranet/backend
-docker compose up -d          # MongoDB en el puerto 27017
-python -m venv .venv
-source .venv/bin/activate     # Windows: .\.venv\Scripts\Activate.ps1
+```powershell
+Set-Location apps\intranet\backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1                       # Si se bloquea: Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 pip install -r requirements.txt
-cp .env.example .env          # Rellena SECRET_KEY e INITIAL_ADMIN_*
+Copy-Item .env.example .env                       # Rellena SECRET_KEY e INITIAL_ADMIN_*
+pytest                                            # Tests unitarios (no necesitan MongoDB)
+docker compose up -d                              # MongoDB en el puerto 27017
 uvicorn app.main:app --reload
 ```
 
 - API: <http://127.0.0.1:8000> (Swagger en `/docs`)
-- Tests: `pytest`
+- Smoke test contra MongoDB real: `python tests\smoke_mongodb.py`
 
-Frontend (en otra terminal):
+Frontend (en otra terminal, desde la raíz del repositorio):
 
-```bash
-cd apps/intranet/frontend
+```powershell
+Set-Location apps\intranet\frontend
 npm ci
-cp .env.example .env
+Copy-Item .env.example .env
 npm run dev
 ```
 

@@ -1,3 +1,11 @@
+"""Tests de autenticación con JWT.
+
+Cubren el ciclo completo de sesión (login, consulta del perfil, renovación con
+el refresh token y logout que revoca la sesión), el rechazo de credenciales
+incorrectas y que los endpoints protegidos exigen estar autenticado.
+"""
+
+
 def test_login_refresh_and_logout_revoke_session(client, login):
     tokens = login()
     assert "access_token" in tokens

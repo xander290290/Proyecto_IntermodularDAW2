@@ -1,7 +1,7 @@
 # MongoDB para desarrollo local.
 # Expone MongoDB en el puerto 27017 del equipo, que es el que usa .env.example.
 
-name: backend-intranet
+name: Backend-Intranet
 services:
   mongodb:
     image: mongo:7.0
